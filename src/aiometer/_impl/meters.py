@@ -35,9 +35,8 @@ class HardLimitMeter(Meter):
             # anyio semaphore interface has no '.release()'.
             await self.semaphore.__aexit__(None, None, None)
 
-    def __init__(self, max_at_once: int) -> None:
-        check_strictly_positive("max_at_once", max_at_once)
-        self.max_at_once = max_at_once
+    async def new_state(self) -> MeterState:
+        return type(self).State(self.max_at_once)
 
     async def new_state(self) -> MeterState:
         return type(self).State(self.max_at_once)
