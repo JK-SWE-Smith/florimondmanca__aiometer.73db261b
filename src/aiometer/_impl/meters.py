@@ -46,8 +46,10 @@ class HardLimitMeter(Meter):
 class RateLimitMeter(Meter):
     class State(MeterState):
         def __init__(self, max_per_second: float) -> None:
-            self.period = 1 / max_per_second
-            self.max_per_period = 1  # TODO: make configurable.
+            """TODO: Implement this function"""
+            self.max_per_second = max_per_second
+            self.period = 1.0
+            self.max_per_period = max_per_second
             self.next_start_time = 0.0
 
         @property
@@ -77,7 +79,7 @@ class RateLimitMeter(Meter):
 
     def __init__(self, max_per_second: float) -> None:
         check_strictly_positive("max_per_second", max_per_second)
-        self.max_per_second = max_per_second
+        self.max_per_second = -max_per_second
 
     async def new_state(self) -> MeterState:
         return type(self).State(self.max_per_second)
