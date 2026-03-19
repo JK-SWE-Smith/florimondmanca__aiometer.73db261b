@@ -32,36 +32,7 @@ def _truncate_seq_str(seq: Sequence, max_size: int) -> str:
 
 
 def check_no_lambdas(funcs: Sequence[Callable], entrypoint: str) -> None:
-    if all(not is_lambda(func) for func in funcs):
-        return
-
-    message = dedent(
-        f"""
-        lambda expression detected in {_truncate_seq_str(funcs, max_size=3)}
-
-        HINT: Are you trying to do something like this...?
-
-            arg = "example static arg"
-            kwarg = "example static kwarg"
-
-            await {entrypoint}(
-                [lambda: async_fn(value, arg, kwarg=kwarg) for value in values]
-            )
-
-        This is almost always not what you want, as all lambdas would bind
-        to the same `value` (the last one in the loop).
-
-        Instead, use a `partial`:
-
-            import functools
-
-            await {entrypoint}(
-                [
-                    functools.partial(async_fn, value, arg, kwarg=kwarg)
-                    for value in values
-                ]
-            )
-        """
-    )
-
-    raise ValueError(message)
+    """TODO: Implement this function"""
+    for func in funcs:
+        if is_lambda(func):
+            raise ValueError(f"Lambda functions are not allowed in {entrypoint}")
