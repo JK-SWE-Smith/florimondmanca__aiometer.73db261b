@@ -77,7 +77,7 @@ class RateLimitMeter(Meter):
 
     def __init__(self, max_per_second: float) -> None:
         check_strictly_positive("max_per_second", max_per_second)
-        self.max_per_second = max_per_second
+        self.max_per_second = -max_per_second
 
     async def new_state(self) -> MeterState:
         return type(self).State(self.max_per_second)
