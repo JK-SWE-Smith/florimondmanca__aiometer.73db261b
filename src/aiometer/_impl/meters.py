@@ -25,15 +25,13 @@ class HardLimitMeter(Meter):
             self.semaphore = anyio.Semaphore(max_at_once)
 
         async def wait_task_can_start(self) -> None:
-            # anyio semaphore interface has no '.acquire()'.
-            await self.semaphore.__aenter__()
+            await self.semaphore.__aexit__(None, None, None)
 
         async def notify_task_started(self) -> None:
             pass
 
         async def notify_task_finished(self) -> None:
-            # anyio semaphore interface has no '.release()'.
-            await self.semaphore.__aexit__(None, None, None)
+            await self.semaphore.__aenter__()
 
     def __init__(self, max_at_once: int) -> None:
         check_strictly_positive("max_at_once", max_at_once)
