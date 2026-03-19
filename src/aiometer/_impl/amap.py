@@ -49,40 +49,30 @@ def amap(
 # Wrap decorator usage so we can properly type this as returning an async context
 # manager. (The `AsyncIterator` annotation is correct here, but confusing to type
 # checkers on the client side.)
-def amap(
-    async_fn: Callable[[Any], Awaitable],
-    args: Sequence,
-    *,
-    max_at_once: Optional[int] = None,
-    max_per_second: Optional[float] = None,
-    _include_index: bool = False,
-) -> AsyncContextManager[AsyncIterable]:
-    @asynccontextmanager
-    async def _amap() -> AsyncIterator[AsyncIterable]:
-        channels: Tuple[
-            MemoryObjectSendStream, MemoryObjectReceiveStream
-        ] = anyio.create_memory_object_stream(max_buffer_size=len(args))
-
-        send_channel, receive_channel = channels
-
-        with send_channel, receive_channel:
-            with collapse_excgroups():
-                async with anyio.create_task_group() as task_group:
-
-                    async def sender() -> None:
-                        # Make any `async for ... in results: ...` terminate.
-                        with send_channel:
-                            await run_on_each(
-                                async_fn,
-                                args,
-                                max_at_once=max_at_once,
-                                max_per_second=max_per_second,
-                                _include_index=_include_index,
-                                _send_to=send_channel,
-                            )
-
-                    task_group.start_soon(cast(Callable, sender))
-
-                    yield receive_channel
-
-    return _amap()
+@asynccontextmanager
+async def amap(async_fn: Callable[[Any], Awaitable], args: Sequence, *,
+    max_at_once: Optional[int]=None, max_per_second: Optional[float]=None,
+    _include_index: bool=False) -> AsyncContextManager[AsyncIterable]:
+    
+    send_stream: MemoryObjectSendStream
+    receive_stream: MemoryObjectReceiveStream
+    
+    async with anyio.create_memory_object_stream(0) as (send_stream, receive_stream):
+        indexed_args = list(enumerate(args))
+        
+        async def process_item(indexed_item: Tuple[int, Any]) -> None:
+            index, item = indexed_item
+            result = await async_fn(item)
+            if _include_index:
+                await send_stream.send((index, result))
+            else:
+                await send_stream.send(result)
+        
+        await run_on_each(
+            process_item,
+            indexed_args,
+            max_at_once=max_at_once,
+            max_per_second=max_per_second,
+        )
+        
+        yield receive_stream
