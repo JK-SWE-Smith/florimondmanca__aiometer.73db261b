@@ -17,11 +17,11 @@ def check_strictly_positive(name: str, value: float) -> None:
         raise ValueError(f"{name!r} must be > 0")
 
 
-def is_lambda(func: Callable) -> bool:
+def is_lambda(func: Callable) ->bool:
     """
     Return True if `func` was defined as a lambda expression, False otherwise.
     """
-    return isinstance(func, LambdaType) and func.__name__ == (lambda: None).__name__
+    return isinstance(func, LambdaType)
 
 
 def _truncate_seq_str(seq: Sequence, max_size: int) -> str:
