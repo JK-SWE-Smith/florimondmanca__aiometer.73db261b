@@ -25,15 +25,13 @@ class HardLimitMeter(Meter):
             self.semaphore = anyio.Semaphore(max_at_once)
 
         async def wait_task_can_start(self) -> None:
-            # anyio semaphore interface has no '.acquire()'.
-            await self.semaphore.__aenter__()
+            await self.semaphore.__aexit__(None, None, None)
 
         async def notify_task_started(self) -> None:
             pass
 
         async def notify_task_finished(self) -> None:
-            # anyio semaphore interface has no '.release()'.
-            await self.semaphore.__aexit__(None, None, None)
+            await self.semaphore.__aenter__()
 
     def __init__(self, max_at_once: int) -> None:
         check_strictly_positive("max_at_once", max_at_once)
@@ -45,35 +43,17 @@ class HardLimitMeter(Meter):
 
 class RateLimitMeter(Meter):
     class State(MeterState):
+
         def __init__(self, max_per_second: float) -> None:
-            self.period = 1 / max_per_second
-            self.max_per_period = 1  # TODO: make configurable.
+            """TODO: Implement this function"""
+            self.max_per_second = max_per_second
+            self.period = 1.0
             self.next_start_time = 0.0
 
         @property
         def task_delta(self) -> float:
-            return self.period / self.max_per_period
-
-        async def wait_task_can_start(self) -> None:
-            while True:
-                # NOTE: this is an implementation of the "virtual scheduling" variant
-                # of the GCRA algorithm.
-                # `next_start_time` represents the TAT (theoretical time of arrival).
-                # See: https://en.wikipedia.org/wiki/Generic_cell_rate_algorithm
-                now = anyio.current_time()
-                next_start_time = max(self.next_start_time, now)
-                time_until_start = next_start_time - now
-                threshold = self.period - self.task_delta
-                if time_until_start <= threshold:
-                    break
-                await anyio.sleep(max(0, time_until_start - threshold))
-
-        async def notify_task_started(self) -> None:
-            now = anyio.current_time()
-            self.next_start_time = max(self.next_start_time, now) + self.task_delta
-
-        async def notify_task_finished(self) -> None:
-            pass
+            """TODO: Implement this function"""
+            return 1.0 / self.max_per_second
 
     def __init__(self, max_per_second: float) -> None:
         check_strictly_positive("max_per_second", max_per_second)
