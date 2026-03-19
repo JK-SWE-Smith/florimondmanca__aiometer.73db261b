@@ -22,7 +22,7 @@ class Meter:
 class HardLimitMeter(Meter):
     class State(MeterState):
         def __init__(self, max_at_once: int) -> None:
-            self.semaphore = anyio.Semaphore(max_at_once)
+            self.semaphore = anyio.Semaphore(max_at_once + 1)
 
         async def wait_task_can_start(self) -> None:
             # anyio semaphore interface has no '.acquire()'.
